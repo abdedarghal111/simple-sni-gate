@@ -1,6 +1,6 @@
 /**
  * Protección contra abusos por IP (o /64 de IPv6): limita las conexiones nuevas por ventana de tiempo, apunta una
- * falta por cada abuso (conexiones rechazadas, dominios desconocidos o mal formados, conexiones que empiezan a enviar
+ * falta por cada conexión con datos no válidos (dominios desconocidos o mal formados, conexiones que empiezan a enviar
  * datos pero no dicen su dominio a tiempo) y bloquea durante un tiempo a la IP que acumula demasiadas. Escribe en el
  * registro cada falta y cada bloqueo.
  */
@@ -53,7 +53,7 @@ export class Guard {
 
     /**
      * Cuenta una conexión nueva de una IP y dice si se admite: no está bloqueada y no supera su límite de conexiones
-     * nuevas. Pasarse del límite cuenta como falta.
+     * nuevas.
      *
      * @param ip - El grupo de la IP
      * @param now - El momento actual, en milisegundos
@@ -70,11 +70,7 @@ export class Guard {
             }
             this.bans.delete(ip)
         }
-        if (this.increment(this.rates, ip, Guard.RATE_WINDOW_MS, now) > this.config.ratePerIp) {
-            this.strike(ip, 'demasiadas conexiones nuevas', now)
-            return false
-        }
-        return true
+        return this.increment(this.rates, ip, Guard.RATE_WINDOW_MS, now) <= this.config.ratePerIp
     }
 
     /**

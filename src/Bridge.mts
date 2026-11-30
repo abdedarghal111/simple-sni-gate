@@ -110,7 +110,6 @@ export class Bridge {
             return
         }
         if (!this.track(client, ip)) {
-            this.guard.strike(ip, 'demasiadas conexiones abiertas')
             client.destroy()
             return
         }

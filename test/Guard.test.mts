@@ -40,11 +40,12 @@ test('bloquea con STRIKES_TO_BAN faltas hasta que pasa BAN_SECONDS', () => {
     assert.match(String(warnings.mock.calls.at(-1)?.arguments[0]), /^Bloqueada 1\.1\.1\.1 durante 60 s/)
 })
 
-test('pasarse del límite de conexiones nuevas cuenta como falta', () => {
-    for (let i = 0; i < 5; i++) {
+test('pasarse del límite de conexiones nuevas no cuenta como falta', () => {
+    for (let i = 0; i < 10; i++) {
         guard.admit('1.1.1.1', 0)
     }
-    assert.equal(guard.admit('1.1.1.1', Guard.RATE_WINDOW_MS), false)
+    assert.equal(guard.admit('1.1.1.1', Guard.RATE_WINDOW_MS), true)
+    assert.equal(warnings.mock.callCount(), 0)
 })
 
 test('las faltas caducan con su ventana', () => {
