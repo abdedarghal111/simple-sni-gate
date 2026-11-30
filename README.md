@@ -39,8 +39,8 @@ services:
     environment:
       ROUTES: "ejemplo.com=web1,otro.com=web2"  # dominio=destino (incluye su www.)
       PROXY_PROTOCOL: "true"                    # envía la IP del visitante (la web tiene que leerla)
-      MAX_CONNECTIONS_PER_IP: "100"             # conexiones abiertas a la vez por IP
-      RATE_PER_IP: "200"                        # conexiones nuevas por IP cada 10 s
+      MAX_CONNECTIONS_PER_IP: "300"             # conexiones abiertas a la vez por IP
+      RATE_PER_IP: "1000"                       # conexiones nuevas por IP cada 10 s
       STRIKES_TO_BAN: "50"                      # faltas en 10 min que bloquean una IP
       BAN_SECONDS: "900"                        # lo que dura un bloqueo
       ALLOWED_IPS: ""                           # IP sin límites ni bloqueos

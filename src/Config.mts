@@ -9,8 +9,8 @@
  * - PROXY_PROTOCOL: "true" para enviar la cabecera PROXY v2 a los destinos (por defecto "false").
  * - MAX_CONNECTIONS: las conexiones abiertas a la vez como mucho (por defecto 10000).
  * - MAX_CONNECTIONS_PER_IP: las conexiones abiertas a la vez de una misma IP (o /64 de IPv6) como mucho (por
- *   defecto 100).
- * - RATE_PER_IP: las conexiones nuevas de una misma IP cada 10 segundos como mucho (por defecto 200).
+ *   defecto 300).
+ * - RATE_PER_IP: las conexiones nuevas de una misma IP cada 10 segundos como mucho (por defecto 1000).
  * - STRIKES_TO_BAN: las faltas en 10 minutos que bloquean a una IP (por defecto 50).
  * - BAN_SECONDS: lo que dura un bloqueo, en segundos (por defecto 900).
  * - ALLOWED_IPS: las IP (o IPv6 de un /64) a las que no se aplican los límites ni los bloqueos, separadas por comas.
@@ -54,8 +54,8 @@ export class Config {
         this.listenAddress = Config.readAddress(env.LISTEN_ADDRESS)
         this.proxyProtocol = env.PROXY_PROTOCOL === 'true'
         this.maxConnections = Config.readInt('MAX_CONNECTIONS', env.MAX_CONNECTIONS, 10000)
-        this.maxConnectionsPerIp = Config.readInt('MAX_CONNECTIONS_PER_IP', env.MAX_CONNECTIONS_PER_IP, 100)
-        this.ratePerIp = Config.readInt('RATE_PER_IP', env.RATE_PER_IP, 200)
+        this.maxConnectionsPerIp = Config.readInt('MAX_CONNECTIONS_PER_IP', env.MAX_CONNECTIONS_PER_IP, 300)
+        this.ratePerIp = Config.readInt('RATE_PER_IP', env.RATE_PER_IP, 1000)
         this.strikesToBan = Config.readInt('STRIKES_TO_BAN', env.STRIKES_TO_BAN, 50)
         this.banMs = Config.readInt('BAN_SECONDS', env.BAN_SECONDS, 900) * 1000
         this.allowedIps = Config.readAllowed(env.ALLOWED_IPS)
