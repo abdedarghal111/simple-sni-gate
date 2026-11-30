@@ -145,9 +145,10 @@ test('bloquea la IP al llegar a STRIKES_TO_BAN faltas y lo escribe en el registr
  *
  * @param port - El puerto del puente
  * @param chunks - Los trozos
+ * @param delayMs - La espera entre trozos, en milisegundos
  * @returns Lo que ha respondido, vacío si no responde
  */
-async function send(port: number, chunks: Buffer[]): Promise<string> {
+async function send(port: number, chunks: Buffer[], delayMs = 1): Promise<string> {
     let socket = net.connect({ port, host: '127.0.0.1', noDelay: true })
     let response = ''
     socket.on('data', chunk => response += chunk)
@@ -159,7 +160,7 @@ async function send(port: number, chunks: Buffer[]): Promise<string> {
             break
         }
         socket.write(chunk)
-        await sleep(1)
+        await sleep(delayMs)
     }
     await closed
     return response
@@ -185,6 +186,18 @@ test('cierra con una falta 16 KB de cabeceras sin dominio', async (t) => {
     let headers = Buffer.from(`GET / HTTP/1.1\r\nX: ${'a'.repeat(HostnameReader.MAX_FIRST_BYTES)}`)
     assert.equal(await send(port, [headers]), '')
     assert.ok(warnings.mock.calls.some(call => String(call.arguments[0]).endsWith('sin dominio o mal formado')))
+})
+
+test('cierra con una falta una conexión que no termina de decir su dominio a tiempo (slowloris)', async (t) => {
+    let original = Bridge.FIRST_BYTES_TIMEOUT_MS
+    Object.defineProperty(Bridge, 'FIRST_BYTES_TIMEOUT_MS', { value: 300 })
+    t.after(() => Object.defineProperty(Bridge, 'FIRST_BYTES_TIMEOUT_MS', { value: original }))
+    let { port } = await setup(t)
+    let start = Date.now()
+    let slow = Array(100).fill(Buffer.from('X'))
+    assert.equal(await send(port, [Buffer.from('GET / HTTP/1.1\r\n'), ...slow], 20), '')
+    assert.ok(Date.now() - start < 1000)
+    assert.ok(warnings.mock.calls.some(call => String(call.arguments[0]).endsWith('no dice su dominio a tiempo')))
 })
 
 test('limita las conexiones nuevas por IP con RATE_PER_IP', async (t) => {
