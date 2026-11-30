@@ -140,6 +140,95 @@ test('bloquea la IP al llegar a STRIKES_TO_BAN faltas y lo escribe en el registr
     assert.ok(warnings.mock.calls.some(call => String(call.arguments[0]).startsWith('Bloqueada 127.0.0.1')))
 })
 
+/**
+ * Envía unos bytes al puente en varios trozos, sin cerrar su lado, y espera a que se cierre la conexión
+ *
+ * @param port - El puerto del puente
+ * @param chunks - Los trozos
+ * @returns Lo que ha respondido, vacío si no responde
+ */
+async function send(port: number, chunks: Buffer[]): Promise<string> {
+    let socket = net.connect({ port, host: '127.0.0.1', noDelay: true })
+    let response = ''
+    socket.on('data', chunk => response += chunk)
+    socket.on('error', () => {})
+    let closed = new Promise(resolve => socket.on('close', resolve))
+    await once(socket, 'connect')
+    for (const chunk of chunks) {
+        if (socket.destroyed) {
+            break
+        }
+        socket.write(chunk)
+        await sleep(1)
+    }
+    await closed
+    return response
+}
+
+test('pasa una petición que llega byte a byte', async (t) => {
+    let { port } = await setup(t)
+    let bytes = [...Buffer.from('GET / HTTP/1.1\r\nHost: web.test\r\n\r\n')].map(byte => Buffer.from([byte]))
+    assert.equal(await send(port, bytes), 'web 127.0.0.1')
+})
+
+test('cierra una conexión que intenta colar su propia cabecera PROXY', async (t) => {
+    let { port } = await setup(t)
+    let fake = Buffer.concat([
+        Buffer.from('0d0a0d0a000d0a515549540a2111000c010203040a0000010001' + '01bb', 'hex'),
+        Buffer.from('GET / HTTP/1.1\r\nHost: web.test\r\n\r\n'),
+    ])
+    assert.equal(await send(port, [fake]), '')
+})
+
+test('cierra con una falta 16 KB de cabeceras sin dominio', async (t) => {
+    let { port } = await setup(t)
+    let headers = Buffer.from(`GET / HTTP/1.1\r\nX: ${'a'.repeat(HostnameReader.MAX_FIRST_BYTES)}`)
+    assert.equal(await send(port, [headers]), '')
+    assert.ok(warnings.mock.calls.some(call => String(call.arguments[0]).endsWith('sin dominio o mal formado')))
+})
+
+test('limita las conexiones nuevas por IP con RATE_PER_IP', async (t) => {
+    let { port } = await setup(t, { RATE_PER_IP: '3' })
+    for (let i = 0; i < 3; i++) {
+        assert.equal(await request(port, 'web.test'), 'web 127.0.0.1')
+    }
+    assert.equal(await request(port, 'web.test'), '')
+})
+
+test('limita las conexiones abiertas en total con MAX_CONNECTIONS', async (t) => {
+    let { port } = await setup(t, { MAX_CONNECTIONS: '3', ALLOWED_IPS: '127.0.0.1' })
+    let sockets = await openIdle(port, 3)
+    assert.equal(await request(port, 'web.test'), '')
+    sockets[0]!.destroy()
+    await sleep(100)
+    assert.equal(await request(port, 'web.test'), 'web 127.0.0.1')
+    for (const socket of sockets) {
+        socket.destroy()
+    }
+})
+
+test('las IP de ALLOWED_IPS no tienen límite de conexiones por IP', async (t) => {
+    let { port } = await setup(t, { MAX_CONNECTIONS_PER_IP: '2', RATE_PER_IP: '2', ALLOWED_IPS: '127.0.0.1' })
+    let sockets = await openIdle(port, 5)
+    assert.equal(await request(port, 'web.test'), 'web 127.0.0.1')
+    for (const socket of sockets) {
+        socket.destroy()
+    }
+})
+
+test('sigue funcionando después de un cliente que corta la conexión a medias', async (t) => {
+    let { port } = await setup(t)
+    for (let i = 0; i < 20; i++) {
+        let socket = net.connect(port, '127.0.0.1')
+        socket.on('error', () => {})
+        await once(socket, 'connect')
+        socket.write(i % 2 === 0 ? 'GET / HTTP/1.1\r\nHo' : 'GET / HTTP/1.1\r\nHost: web.test\r\n\r\n')
+        socket.resetAndDestroy()
+    }
+    await sleep(100)
+    assert.equal(await request(port, 'web.test'), 'web 127.0.0.1')
+})
+
 test('al apagar espera a que se cierren las conexiones abiertas', async (t) => {
     let { bridge, port } = await setup(t)
     let [socket] = await openIdle(port, 1)
