@@ -62,6 +62,20 @@ test('las IP permitidas no tienen límites ni bloqueos', () => {
     assert.equal(warnings.mock.callCount(), 0)
 })
 
+test('con MAX_TRACKED_IPS contadores no apunta más IP, para no llenar la memoria', () => {
+    for (let i = 0; i < Guard.MAX_TRACKED_IPS; i++) {
+        guard.admit(`10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`, 0)
+    }
+    for (let i = 0; i < 10; i++) {
+        assert.equal(guard.admit('1.1.1.1', 0), true)
+    }
+    guard.sweep(Guard.RATE_WINDOW_MS)
+    for (let i = 0; i < 3; i++) {
+        guard.admit('1.1.1.1', Guard.RATE_WINDOW_MS)
+    }
+    assert.equal(guard.admit('1.1.1.1', Guard.RATE_WINDOW_MS), false)
+})
+
 test('sweep borra los bloqueos caducados', () => {
     guard.strike('1.1.1.1', 'dominio desconocido', 0)
     guard.strike('1.1.1.1', 'dominio desconocido', 0)
