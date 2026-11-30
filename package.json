@@ -1,0 +1,29 @@
+{
+    "name": "simple-sni-gate",
+    "version": "1.0.0",
+    "private": true,
+    "homepage": "https://github.com/abdedarghal111/simple-sni-gate",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/abdedarghal111/simple-sni-gate.git"
+    },
+    "license": "MIT",
+    "author": {
+        "name": "Abderrahim Darghal Belkacemi",
+        "email": "abdedarghal111@gmail.com"
+    },
+    "type": "module",
+    "description": "Proxy por SNI que pasa cada conexión a la máquina de su dominio y bloquea el tráfico abusivo",
+    "scripts": {
+        "start": "node src/main.mts",
+        "test": "node --test \"test/*.test.mts\"",
+        "check": "tsc"
+    },
+    "engines": {
+        "node": ">=24"
+    },
+    "devDependencies": {
+        "@types/node": "^24.19.4",
+        "typescript": "^7.0.2"
+    }
+}
