@@ -1,0 +1,42 @@
+# Ejemplo: el puente en los puertos 80 y 443 de la máquina y las webs en la misma red de Docker, cada una con su
+# HTTPS y sus puertos 80 y 443 dentro de su contenedor. Con PROXY_PROTOCOL, las webs reciben la IP del visitante en
+# la cabecera PROXY v2.
+services:
+  bridge:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ROUTES: "ejemplo.com=web1,otro.com=web2"
+      PORTS: "80,443"
+      PROXY_PROTOCOL: "true"
+      MAX_CONNECTIONS: "10000"
+      MAX_CONNECTIONS_PER_IP: "100"
+      RATE_PER_IP: "200"
+      STRIKES_TO_BAN: "50"
+      BAN_SECONDS: "900"
+      ALLOWED_IPS: ""
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      nofile: 65536
+    mem_limit: 512m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web1:
+    image: web1
+    restart: unless-stopped
+
+  web2:
+    image: web2
+    restart: unless-stopped
