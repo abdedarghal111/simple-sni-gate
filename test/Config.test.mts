@@ -54,6 +54,18 @@ test('no arranca con una variable no válida', () => {
         { ROUTES: 'web.test=web1', RATE_PER_IP: 'muchas' },
         { ROUTES: 'web.test=web1', LISTEN_ADDRESS: 'localhost' },
         { ROUTES: 'web.test=web1', ALLOWED_IPS: '1.2.3' },
+        { ROUTES: 'web.test=web1', PORTS: '0' },
+        { ROUTES: 'web.test=web1', PORTS: '0x50' },
+        { ROUTES: 'web.test=web1', PORTS: '80,' },
+        { ROUTES: 'web.test=web1', MAX_CONNECTIONS: '0x10' },
+        { ROUTES: 'web.test=web1', MAX_CONNECTIONS: '1e3' },
+        { ROUTES: 'web.test=web1', MAX_CONNECTIONS: '10.5' },
+        { ROUTES: 'web.test=web1', MAX_CONNECTIONS: '-5' },
+        { ROUTES: 'web.test=web1', MAX_CONNECTIONS: 'Infinity' },
+        { ROUTES: 'web.test=web1', BAN_SECONDS: '99999999999999999999' },
+        { ROUTES: 'web.test=web1', LISTEN_ADDRESS: '1.2.3.4:80' },
+        { ROUTES: 'web.test\0=web1' },
+        { ROUTES: `${'a'.repeat(254)}=web1` },
     ]
     for (const env of invalid) {
         assert.throws(() => new Config(env), Error, JSON.stringify(env))

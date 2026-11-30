@@ -95,7 +95,7 @@ export class Config {
             return fallback
         }
         let number = Number(value)
-        if (!Number.isInteger(number) || number < 1) {
+        if (!/^\s*\d+\s*$/.test(value) || !Number.isSafeInteger(number) || number < 1) {
             throw new Error(`${name}: valor inválido "${value}", se espera un entero positivo`)
         }
         return number
@@ -137,7 +137,7 @@ export class Config {
     private static readPorts(value: string | undefined): number[] {
         return (value ?? '80,443').split(',').map((part) => {
             let port = Number(part.trim())
-            if (!Number.isInteger(port) || port < 1 || port > 65535) {
+            if (!/^\s*\d+\s*$/.test(part) || port < 1 || port > 65535) {
                 throw new Error(`PORTS: puerto inválido "${part}"`)
             }
             return port
