@@ -8,6 +8,7 @@
     <a href="#sobre-el-repositorio">Sobre el repositorio</a> ·
     <a href="#funcionalidades">Funcionalidades</a> ·
     <a href="#uso">Uso</a> ·
+    <a href="#rendimiento">Rendimiento</a> ·
     <a href="#licencia">Licencia</a>
 </p>
 
@@ -55,6 +56,20 @@ services:
 Cada conexión va al mismo puerto del destino. Tienes el ejemplo completo, con las opciones de seguridad del contenedor, en [docker-compose.example.yml](./docker-compose.example.yml).
 
 Para desarrollar: `pnpm install`, `pnpm test` y `pnpm run check`.
+
+## Rendimiento
+
+Medido con `ab` en un portátil (Intel i5-1334U), con una web de Node que responde "ok", todo en la misma máquina:
+
+| Medida | Web directa | Con Simple SNI Gate |
+| --- | --- | --- |
+| Tiempo por petición, de una en una | 0,11 ms | 0,16 ms |
+| Conexiones nuevas por segundo (50 a la vez) | 40.000 | 16.000 |
+| Peticiones por segundo con keep-alive (50 a la vez) | 44.000 | 17.700 |
+| Descarga de 1 GB | 10,9 GB/s | 2,7 GB/s |
+| Memoria | | 84 MB en reposo y unos 37 KB por conexión abierta |
+
+Usa un solo núcleo. Con el máximo de 10.000 conexiones abiertas, la memoria no pasa de unos 450 MB.
 
 ## Licencia
 
