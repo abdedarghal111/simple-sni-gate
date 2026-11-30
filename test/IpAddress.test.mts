@@ -23,3 +23,14 @@ test('agrupa las IPv6 por su /64', () => {
     assert.equal(IpAddress.group('2001:db8:0:1:ffff::'), IpAddress.group('2001:db8:0:1::5'))
     assert.notEqual(IpAddress.group('2001:db8:0:2::5'), IpAddress.group('2001:db8:0:1::5'))
 })
+
+test('las IPv6 con zona van en el grupo de su /64', () => {
+    assert.equal(IpAddress.group('fe80::1%eth0'), 'fe80000000000000/64')
+    assert.equal(IpAddress.bytes('::ffff:1.2.3.4%1').toString('hex'), '00000000000000000000ffff01020304')
+})
+
+test('una IP no válida da 16 ceros sin romper el proceso', () => {
+    for (const address of ['', 'basura', '::1.2.3', '1:2:3:4:5:6:7:8:9', '1.2.3.4.5', `${'1:'.repeat(5000)}1`]) {
+        assert.equal(IpAddress.bytes(address).toString('hex'), '0'.repeat(32), address.slice(0, 20))
+    }
+})

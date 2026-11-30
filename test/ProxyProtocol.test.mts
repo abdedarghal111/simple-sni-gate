@@ -23,6 +23,12 @@ test('destino de otra familia: va con la IP vacía', () => {
     assert.equal(header.subarray(20, 24).toString('hex'), '00000000')
 })
 
+test('cabecera con los puertos más altos y una IPv6 con zona', () => {
+    let header = ProxyProtocol.header({ address: 'fe80::1%eth0', port: 65535 }, { address: '::1', port: 65535 })
+    assert.equal(header.subarray(16, 32).toString('hex'), 'fe800000000000000000000000000001')
+    assert.equal(header.subarray(-4).toString('hex'), 'ffffffff')
+})
+
 test('IP del visitante no válida: cabecera LOCAL', () => {
     let header = ProxyProtocol.header({ address: '', port: 0 }, { address: '1.2.3.4', port: 80 })
     assert.equal(header.toString('hex'), `${SIGNATURE}20000000`)

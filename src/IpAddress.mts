@@ -20,12 +20,16 @@ export class IpAddress {
     /**
      * Los bytes de una IP: 4 si es IPv4 y 16 si es IPv6 (también con una IPv4 al final, como "64:ff9b::1.2.3.4")
      *
-     * @param address - La IP
-     * @returns Sus bytes
+     * @param address - La IP, con o sin zona ("fe80::1%eth0")
+     * @returns Sus bytes, o 16 ceros si no es una IP
      */
     static bytes(address: string): Buffer {
+        address = address.split('%')[0]!
         if (net.isIPv4(address)) {
             return Buffer.from(address.split('.').map(Number))
+        }
+        if (!net.isIPv6(address)) {
+            return Buffer.alloc(16)
         }
         let last = address.lastIndexOf(':')
         if (address.includes('.', last)) {
