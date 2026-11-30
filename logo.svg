@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="lejos" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="58" y2="0">
+<stop offset="0" stop-color="#2B2B29" stop-opacity="0"/>
+<stop offset="1" stop-color="#2B2B29"/>
+</linearGradient>
+<symbol id="servidor" viewBox="0 0 64 56">
+<g fill="none" stroke="#2B2B29" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M14 4H50Q53 4 54.5 7L59.5 17Q60 18 60 20V46Q60 52 54 52H10Q4 52 4 46V20Q4 18 4.5 17L9.5 7Q11 4 14 4Z"/>
+<path d="M4 19H60M4 35.5H60"/>
+<path d="M14 27.5H30M14 43.5H30" stroke-width="4.5"/>
+<circle cx="50" cy="27.5" r="2.5" fill="#2B2B29" stroke="none"/>
+<circle cx="50" cy="43.5" r="2.5" fill="#2B2B29" stroke="none"/>
+</g>
+</symbol>
+<symbol id="paquete" viewBox="-10 -10 20 20">
+<g fill="none" stroke="#F0661F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<polygon points="0,-8.5 7.5,-4.25 7.5,4.25 0,8.5 -7.5,4.25 -7.5,-4.25"/>
+<path d="M-7.5 -4.25L0 0L7.5 -4.25M0 0V8.5"/>
+</g>
+</symbol>
+</defs>
+<rect x="1" y="1" width="254" height="254" rx="55" fill="#F7F4EF" stroke="#D9D1C4" stroke-width="2"/>
+<g fill="none" stroke="#2B2B29" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="6 6">
+<path d="M18 128H60" stroke="url(#lejos)"/>
+<path d="M122.3 121.2L129.9 114.1M143 101.9L182 65.6"/>
+<path d="M125 128H154.2M172.2 128H182"/>
+<path d="M122.3 134.8L141.9 153.1M155.1 165.3L182 190.4"/>
+</g>
+<use xlink:href="#servidor" href="#servidor" x="62" y="105.6" width="51.2" height="44.8"/>
+<use xlink:href="#servidor" href="#servidor" x="184" y="43.2" width="51.2" height="44.8"/>
+<use xlink:href="#servidor" href="#servidor" x="184" y="105.6" width="51.2" height="44.8"/>
+<use xlink:href="#servidor" href="#servidor" x="184" y="168" width="51.2" height="44.8"/>
+<use xlink:href="#paquete" href="#paquete" x="126.8" y="98.4" width="19.2" height="19.2"/>
+<use xlink:href="#paquete" href="#paquete" x="153.6" y="118.4" width="19.2" height="19.2"/>
+<use xlink:href="#paquete" href="#paquete" x="138.9" y="149.6" width="19.2" height="19.2"/>
+</svg>
