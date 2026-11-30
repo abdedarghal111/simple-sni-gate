@@ -15,7 +15,7 @@ import { ProxyProtocol } from './ProxyProtocol.mts'
 /** Recibe las conexiones, lee su dominio y las une con su destino. */
 export class Bridge {
     /** Lo máximo que se espera a los primeros bytes de una conexión, en milisegundos. */
-    static readonly FIRST_BYTES_TIMEOUT_MS = 10 * 1000
+    static readonly FIRST_BYTES_TIMEOUT_MS = 5 * 1000
     /** Lo máximo que se espera a conectar con el destino, en milisegundos. */
     static readonly CONNECT_TIMEOUT_MS = 5 * 1000
     /** Lo máximo que puede estar una conexión sin tráfico, en milisegundos. */
