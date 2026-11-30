@@ -103,7 +103,9 @@ test('pasa TLS sin descifrarlo, con la cabecera PROXY delante', async (t) => {
     let [received] = await once(web, 'received') as [Buffer]
     client.destroy()
     assert.equal(received.subarray(0, 12).toString('hex'), '0d0a0d0a000d0a515549540a')
-    assert.equal(HostnameReader.read(received.subarray(28)), 'web.test')
+    let reader = new HostnameReader()
+    reader.push(received.subarray(28))
+    assert.equal(reader.read(), 'web.test')
 })
 
 test('cierra sin responder un dominio desconocido o una conexión sin dominio', async (t) => {

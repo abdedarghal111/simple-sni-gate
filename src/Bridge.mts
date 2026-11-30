@@ -115,11 +115,10 @@ export class Bridge {
             return
         }
 
-        let chunks: Buffer[] = []
-        let length = 0
+        let reader = new HostnameReader()
         // Cierra la conexión y apunta una falta solo si ha enviado datos
         let reject = (reason: string) => {
-            if (length > 0) {
+            if (reader.size > 0) {
                 this.guard.strike(ip, reason)
             }
             client.destroy()
@@ -130,10 +129,7 @@ export class Bridge {
         client.once('end', onEnd)
 
         let onData = (chunk: Buffer) => {
-            chunks.push(chunk)
-            length += chunk.length
-            let received = chunks.length === 1 ? chunk : Buffer.concat(chunks, length)
-            if (!HostnameReader.isComplete(received) && length < HostnameReader.MAX_FIRST_BYTES) {
+            if (!reader.push(chunk)) {
                 return
             }
             client.off('data', onData)
@@ -141,13 +137,13 @@ export class Bridge {
             client.pause()
             clearTimeout(timer)
 
-            let hostname = HostnameReader.read(received)
+            let hostname = reader.read()
             let target = hostname === null ? undefined : this.config.target(hostname)
             if (hostname === null || target === undefined) {
                 reject(hostname === null ? 'sin dominio o mal formado' : `dominio desconocido ${hostname}`)
                 return
             }
-            this.connect(client, received, hostname, target, port)
+            this.connect(client, reader.data(), hostname, target, port)
         }
         client.on('data', onData)
     }

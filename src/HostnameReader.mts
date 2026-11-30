@@ -1,35 +1,77 @@
 /**
  * Lectura del dominio al que va una conexión a partir de sus primeros bytes, sin descifrar nada: el SNI del
- * ClientHello si es TLS, o la cabecera Host si es HTTP.
+ * ClientHello si es TLS, o la cabecera Host si es HTTP. Acumula los bytes según llegan, copiando cada trozo una sola
+ * vez, hasta que están completos o se llega a MAX_FIRST_BYTES.
  */
 
-/** Lee el dominio de los primeros bytes de una conexión TLS o HTTP. */
+/** Acumula los primeros bytes de una conexión TLS o HTTP y lee su dominio. */
 export class HostnameReader {
     /** Lo máximo que se espera a recibir antes de saber el dominio, en bytes. */
     static readonly MAX_FIRST_BYTES = 16 * 1024
     /** La forma de un dominio válido, en minúsculas. */
     static readonly VALID_NAME = /^[a-z0-9.-]{1,253}$/
 
+    /** Los trozos recibidos. */
+    private readonly chunks: Buffer[] = []
+    /** Los bytes recibidos. */
+    private received = 0
+    /** Dónde acaba el registro TLS, cuando ya se sabe. */
+    private recordEnd: number | undefined
+    /** Los últimos bytes de HTTP, para encontrar el final de las cabeceras entre dos trozos. */
+    private tail = Buffer.alloc(0)
+
     /**
-     * Si ya han llegado los bytes suficientes para leer el dominio: el registro TLS entero o las cabeceras HTTP enteras
+     * Los bytes recibidos
      *
-     * @param data - Los bytes recibidos hasta ahora
-     * @returns Si están completos
+     * @returns Cuántos son
      */
-    static isComplete(data: Buffer): boolean {
-        if (data[0] === 0x16) {
-            return data.length >= 5 && data.length >= 5 + data.readUInt16BE(3)
-        }
-        return data.includes('\r\n\r\n')
+    get size(): number {
+        return this.received
     }
 
     /**
-     * El dominio al que va una conexión, en minúsculas y sin punto final
+     * Añade un trozo de los primeros bytes
      *
-     * @param data - Sus primeros bytes
+     * @param chunk - El trozo
+     * @returns Si ya se puede leer el dominio: el registro TLS o las cabeceras HTTP están enteros, o se ha llegado a
+     * MAX_FIRST_BYTES
+     */
+    push(chunk: Buffer): boolean {
+        this.chunks.push(chunk)
+        this.received += chunk.length
+        let complete: boolean
+        if (this.chunks[0]![0] === 0x16) {
+            if (this.recordEnd === undefined && this.received >= 5) {
+                this.recordEnd = 5 + this.data().readUInt16BE(3)
+            }
+            complete = this.recordEnd !== undefined && this.received >= this.recordEnd
+        } else {
+            let window = Buffer.concat([this.tail, chunk])
+            complete = window.includes('\r\n\r\n')
+            this.tail = Buffer.from(window.subarray(-3))
+        }
+        return complete || this.received >= HostnameReader.MAX_FIRST_BYTES
+    }
+
+    /**
+     * Los bytes recibidos, en un solo Buffer
+     *
+     * @returns Los bytes
+     */
+    data(): Buffer {
+        if (this.chunks.length > 1) {
+            this.chunks.splice(0, this.chunks.length, Buffer.concat(this.chunks, this.received))
+        }
+        return this.chunks[0] ?? Buffer.alloc(0)
+    }
+
+    /**
+     * El dominio al que va la conexión, en minúsculas y sin punto final
+     *
      * @returns El dominio, o null si no se puede leer o no es válido
      */
-    static read(data: Buffer): string | null {
+    read(): string | null {
+        let data = this.data()
         let name = data[0] === 0x16 ? HostnameReader.readSni(data) : HostnameReader.readHost(data)
         if (name === null) {
             return null
@@ -57,6 +99,9 @@ export class HostnameReader {
             offset += 1 + data.readUInt8(offset)
             let end = offset + 2 + data.readUInt16BE(offset)
             offset += 2
+            if (end > data.length) {
+                return null
+            }
 
             while (offset + 4 <= end) {
                 let type = data.readUInt16BE(offset)
